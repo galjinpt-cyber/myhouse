@@ -1,0 +1,1473 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Obras - Login Perfis</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #eef2f7;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --blue: #1f4e79;
+      --green: #0f8b6d;
+      --red: #b00020;
+      --slate: #475569;
+      --amber: #b45309;
+      --border: #d9e2ec;
+      --pbi-bg: #f5f6fa;
+      --pbi-accent: #118dff;
+      --overlay: rgba(15, 23, 42, 0.58);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Segoe UI, Inter, Arial, sans-serif;
+      background: linear-gradient(180deg, #fafbfd 0%, var(--pbi-bg) 100%);
+      color: var(--text);
+    }
+    .app-shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      background: var(--pbi-bg);
+    }
+    .sidebar {
+      background: linear-gradient(180deg, #18253b 0%, #111827 100%);
+      color: white;
+      padding: 24px 18px;
+      border-right: 1px solid rgba(255,255,255,0.06);
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      width: 260px;
+      transition: width .28s ease, padding .28s ease, background .28s ease;
+      overflow: hidden;
+    }
+    .app-shell.sidebar-collapsed .sidebar {
+      width: 92px;
+      padding-left: 12px;
+      padding-right: 12px;
+    }
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      transition: all .24s ease;
+    }
+    .sidebar-toggle {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.08);
+      color: white;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      margin-left: auto;
+      transition: transform .2s ease, background .2s ease, border-color .2s ease;
+    }
+    .sidebar-toggle:hover {
+      transform: translateY(-1px);
+      background: rgba(255,255,255,0.14);
+      border-color: rgba(255,255,255,0.2);
+    }
+    .sidebar-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      font-weight: 800;
+    }
+    .sidebar-title { font-size: 18px; font-weight: 800; }
+    .sidebar-subtitle { font-size: 12px; color: rgba(255,255,255,0.7); margin-top: 2px; }
+    .sidebar-nav {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.06);
+      color: rgba(255,255,255,0.92);
+      font-size: 14px;
+      font-weight: 700;
+      transition: transform .18s ease, background .22s ease, border-color .22s ease, box-shadow .22s ease;
+      border: 1px solid transparent;
+    }
+    .nav-item:hover {
+      transform: translateX(2px);
+      background: rgba(255,255,255,0.1);
+      border-color: rgba(255,255,255,0.08);
+    }
+    .nav-icon {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      opacity: 0.95;
+    }
+    .nav-text {
+      white-space: nowrap;
+      transition: opacity .2s ease, transform .2s ease;
+    }
+    .app-shell.sidebar-collapsed .nav-text,
+    .app-shell.sidebar-collapsed .sidebar-title,
+    .app-shell.sidebar-collapsed .sidebar-subtitle,
+    .app-shell.sidebar-collapsed .sidebar-footer-text {
+      opacity: 0;
+      transform: translateX(-8px);
+      pointer-events: none;
+    }
+    .app-shell.sidebar-collapsed .nav-item {
+      justify-content: center;
+      padding-left: 10px;
+      padding-right: 10px;
+    }
+    .app-shell.sidebar-collapsed .sidebar-brand {
+      justify-content: center;
+    }
+    .app-shell.sidebar-collapsed .sidebar-toggle {
+      margin-left: 0;
+    }
+    .nav-item.active {
+      background: linear-gradient(135deg, rgba(17,141,255,0.28), rgba(122,90,248,0.22));
+      border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+    }
+    .sidebar-footer {
+      margin-top: auto;
+      font-size: 12px;
+      color: rgba(255,255,255,0.68);
+      line-height: 1.5;
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.05);
+      transition: opacity .2s ease, transform .2s ease;
+    }
+    .sidebar-footer-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      color: rgba(255,255,255,0.9);
+      font-weight: 700;
+    }
+    .sidebar-footer-text {
+      color: rgba(255,255,255,0.68);
+    }
+    .fade-in-up {
+      opacity: 0;
+      transform: translateY(10px);
+      animation: fadeInUp .55s ease forwards;
+    }
+    .fade-delay-1 { animation-delay: .04s; }
+    .fade-delay-2 { animation-delay: .08s; }
+    .fade-delay-3 { animation-delay: .12s; }
+    .fade-delay-4 { animation-delay: .16s; }
+    .fade-delay-5 { animation-delay: .20s; }
+    .fade-delay-6 { animation-delay: .24s; }
+    @keyframes fadeInUp {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .hero, .kpi, .quick-card, .panel, .card, .chart-card {
+      animation: fadeInUp .45s ease both;
+    }
+    .kpi:hover, .quick-card:hover, .panel:hover, .card:hover, .chart-card:hover {
+      transform: translateY(-2px);
+      transition: transform .18s ease, box-shadow .18s ease;
+      box-shadow: 0 16px 36px rgba(24, 39, 75, 0.1);
+    }
+    .content-wrap {
+      min-width: 0;
+    }
+    .wrap { max-width: 1440px; margin: 0 auto; padding: 24px; }
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .stat-delta {
+      padding-left: 6px;
+      margin-top: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .delta-up { color: #0f8b6d; }
+    .delta-down { color: #b91c1c; }
+    .delta-flat { color: #64748b; }
+    body.theme-dark {
+      --bg: #0b1220;
+      --card: #121c2f;
+      --text: #e5edf8;
+      --muted: #9fb1c9;
+      --border: #243247;
+      --pbi-bg: #09111f;
+    }
+    body.theme-dark .substat,
+    body.theme-dark .stat,
+    body.theme-dark .panel,
+    body.theme-dark .chart-card,
+    body.theme-dark .detail-card {
+      background: linear-gradient(180deg, #121c2f 0%, #0f1728 100%);
+      border-color: #243247;
+      color: #e5edf8;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.26);
+    }
+    body.theme-dark th {
+      background: #18253b;
+      color: #d8e7fb;
+    }
+    body.theme-dark td,
+    body.theme-dark th {
+      border-bottom-color: #243247;
+    }
+    body.theme-dark .substat .k,
+    body.theme-dark .stat .label,
+    body.theme-dark .section-title,
+    body.theme-dark .detail-card h3,
+    body.theme-dark .chart-card h3 {
+      color: #d8e7fb;
+    }
+    body.theme-dark .substat .v,
+    body.theme-dark .stat .value,
+    body.theme-dark .empty {
+      color: #e5edf8;
+    }
+    body.theme-dark .empty {
+      border-color: #32435d;
+      background: rgba(255,255,255,0.02);
+    }
+    .hero {
+      background: linear-gradient(135deg, #1f2a44, #324a6d 68%, #118dff);
+      color: white;
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: 0 16px 40px rgba(17, 141, 255, 0.18);
+      margin-bottom: 24px;
+    }
+    .hero h1 { margin: 0 0 6px; font-size: 32px; letter-spacing: 0.3px; }
+    .hero p { margin: 0; color: rgba(255,255,255,0.88); font-size: 15px; }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .role-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: white;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: minmax(260px, 1.5fr) auto auto auto auto;
+      gap: 12px;
+      margin-top: 18px;
+      align-items: center;
+    }
+    .toolbar input[type="text"],
+    .toolbar input[type="number"],
+    .filters-row select,
+    .login-card input,
+    .login-card select {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 12px;
+      outline: none;
+    }
+    .toolbar input[type="text"],
+    .toolbar input[type="number"],
+    .filters-row select {
+      background: rgba(255,255,255,0.12);
+      color: white;
+    }
+    .toolbar input::placeholder { color: rgba(255,255,255,0.7); }
+    .filters-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr auto;
+      gap: 12px;
+      margin-top: 14px;
+      align-items: end;
+    }
+    .filter-box label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.9);
+    }
+    .filters-row select option { color: #111827; background: #ffffff; }
+    .filter-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-weight: 700;
+      cursor: pointer;
+      background: white;
+      color: #163b5c;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+      white-space: nowrap;
+    }
+    .btn.secondary {
+      background: rgba(255,255,255,0.16);
+      color: white;
+      border: 1px solid rgba(255,255,255,0.2);
+      box-shadow: none;
+    }
+    .btn.linkish {
+      background: transparent;
+      box-shadow: none;
+      color: white;
+      border: 1px solid rgba(255,255,255,0.26);
+    }
+    .btn:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .hero-note { margin-top: 12px; font-size: 13px; color: rgba(255,255,255,0.82); line-height: 1.5; }
+    .substats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(150px, 1fr));
+      gap: 14px;
+      margin: 0 0 24px;
+    }
+    .substat {
+      background: rgba(255,255,255,0.82);
+      border: 1px solid #e6edf5;
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 8px 22px rgba(36,59,83,0.08);
+    }
+    .substat .k { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .substat .v { font-size: 22px; font-weight: 700; margin-top: 6px; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(180px, 1fr)); gap: 18px; margin-bottom: 24px; }
+    .stat {
+      background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 10px 24px rgba(36,59,83,0.08);
+      border: 1px solid #e6edf5;
+      position: relative;
+      overflow: hidden;
+    }
+    .stat::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 8px; background: var(--accent, var(--blue)); }
+    .stat .label { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; padding-left: 6px; }
+    .stat .value { font-size: 32px; font-weight: 700; padding-left: 6px; }
+
+    .layout { display: grid; grid-template-columns: 430px 1fr; gap: 24px; align-items: start; }
+    .panel, .chart-card, .detail-card {
+      background: var(--card);
+      border-radius: 18px;
+      box-shadow: 0 10px 24px rgba(36,59,83,0.08);
+      border: 1px solid #e6edf5;
+    }
+    .panel, .detail-card { padding: 20px; }
+    .section-title { font-size: 18px; font-weight: 700; margin: 4px 0 14px; }
+    .mini-block { margin-bottom: 28px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #edf4fb; color: #20456b; font-weight: 700; }
+    tr:last-child td { border-bottom: none; }
+    td:last-child, th:last-child { text-align: right; }
+    td:nth-child(2), th:nth-child(2) { text-align: right; }
+    .charts { display: grid; grid-template-columns: repeat(2, minmax(280px, 1fr)); gap: 24px; }
+    .chart-card { padding: 20px; min-height: 360px; position: relative; }
+    .chart-card::after {
+      content: "";
+      position: absolute;
+      inset: auto 20px 12px 20px;
+      height: 3px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--pbi-accent), transparent);
+      opacity: 0.65;
+    }
+    .chart-card h3, .detail-card h3 { margin: 0 0 18px; font-size: 18px; }
+    .chart-card canvas { width: 100% !important; height: 280px !important; display: block; }
+    .chart-scroll { width: 100%; overflow-x: auto; overflow-y: hidden; padding-bottom: 8px; }
+    .chart-scroll canvas { min-width: 100%; }
+    .chart-scroll::-webkit-scrollbar { height: 10px; }
+    .chart-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    .full { grid-column: span 2; }
+    .grid-bottom { display: grid; grid-template-columns: 1fr; gap: 24px; margin-top: 24px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: #eef6ff;
+      color: #20456b;
+      font-size: 13px;
+      font-weight: 600;
+      margin-top: 8px;
+    }
+    .status-ok { background: #eafaf3; color: #0f8b6d; }
+    .status-warn { background: #fff7ed; color: var(--amber); }
+    .status-error { background: #fef2f2; color: #b91c1c; }
+    .empty { padding: 22px; border: 1px dashed var(--border); border-radius: 14px; color: var(--muted); text-align: center; }
+
+    .login-overlay {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at top left, rgba(17,141,255,0.28), transparent 28%),
+        radial-gradient(circle at bottom right, rgba(99,102,241,0.22), transparent 30%),
+        linear-gradient(135deg, #0f172a 0%, #1e293b 42%, #0ea5e9 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 1000;
+    }
+    .login-card {
+      width: min(460px, 100%);
+      background: rgba(255,255,255,0.96);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.45);
+      border-radius: 28px;
+      padding: 28px;
+      box-shadow: 0 28px 70px rgba(15, 23, 42, 0.35);
+      position: relative;
+      overflow: hidden;
+    }
+    .login-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 6px;
+      background: linear-gradient(90deg, #0ea5e9, #2563eb, #7c3aed);
+    }
+    .login-card h2 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      color: #0f172a;
+    }
+    .login-card p {
+      margin: 0 0 18px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .login-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .login-logo {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      color: white;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      background: linear-gradient(135deg, #0f172a, #0ea5e9);
+      box-shadow: 0 14px 30px rgba(14,165,233,0.32);
+    }
+    .login-card p { margin: 0 0 18px; color: var(--muted); }
+    .login-grid {
+      display: grid;
+      gap: 14px;
+    }
+    .login-card label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 8px;
+    }
+    .login-card input,
+    .login-card select {
+      background: #f8fafc;
+      border: 1px solid #dbe4ee;
+      color: #0f172a;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.8);
+      transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+    }
+    .login-card input:focus,
+    .login-card select:focus {
+      border-color: #0ea5e9;
+      box-shadow: 0 0 0 4px rgba(14,165,233,0.14);
+      transform: translateY(-1px);
+    }
+    .login-actions {
+      display: grid;
+      gap: 10px;
+      margin-top: 4px;
+    }
+    .login-actions .btn {
+      width: 100%;
+      justify-content: center;
+    }
+    .login-actions .btn.secondary {
+      background: #e2e8f0;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+    }
+    .login-card label { font-size: 13px; font-weight: 700; color: #334155; }
+    .login-card input, .login-card select {
+      background: #f8fafc;
+      border: 1px solid #dbe4ee;
+      color: #0f172a;
+    }
+    .login-error {
+      min-height: 20px;
+      color: #b91c1c;
+      font-size: 13px;
+      font-weight: 700;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: none;
+    }
+    .login-error.show {
+      display: block;
+    }
+    .login-note {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 13px;
+      line-height: 1.5;
+      border: 1px solid #dbeafe;
+    }
+    .hidden { display: none !important; }
+
+    @media (max-width: 1200px) {
+      .app-shell { grid-template-columns: 88px 1fr; }
+      .app-shell:not(.sidebar-collapsed) .sidebar {
+        width: 88px;
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+      .app-shell:not(.sidebar-collapsed) .sidebar-title,
+      .app-shell:not(.sidebar-collapsed) .sidebar-subtitle,
+      .app-shell:not(.sidebar-collapsed) .sidebar-footer-text,
+      .app-shell:not(.sidebar-collapsed) .nav-text {
+        opacity: 0;
+        transform: translateX(-8px);
+        pointer-events: none;
+      }
+      .app-shell:not(.sidebar-collapsed) .nav-item {
+        justify-content: center;
+        padding-left: 10px;
+        padding-right: 10px;
+      }
+      .app-shell:not(.sidebar-collapsed) .sidebar-brand {
+        justify-content: center;
+      }
+      .layout { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .toolbar { grid-template-columns: 1fr 1fr; }
+      .filters-row { grid-template-columns: 1fr 1fr; }
+      .filter-actions { grid-column: span 2; }
+    }
+      .sidebar-title, .sidebar-subtitle, .sidebar-footer { display: none; }
+      .sidebar-brand { justify-content: center; }
+      .nav-item { justify-content: center; font-size: 0; }
+      .layout { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .toolbar { grid-template-columns: 1fr 1fr; }
+      .filters-row { grid-template-columns: 1fr 1fr; }
+      .filter-actions { grid-column: span 2; }
+    }
+    @media (max-width: 720px) {
+      .stats, .charts, .toolbar, .filters-row { grid-template-columns: 1fr; }
+      .full { grid-column: span 1; }
+      .filter-actions { grid-column: span 1; }
+      .hero h1 { font-size: 26px; }
+      .stat .value { font-size: 26px; }
+      .topbar { align-items: flex-start; }
+      .topbar-right { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="login-overlay" id="loginOverlay">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="login-logo">OB</div>
+        <div>
+          <h2>Entrar no dashboard</h2>
+          <p>Acede ao painel com o perfil adequado.</p>
+        </div>
+      </div>
+      <div class="login-grid">
+        <div>
+          <label for="loginProfile">Perfil</label>
+          <select id="loginProfile">
+            <option value="tecnico">Técnico</option>
+            <option value="consulta">Consulta</option>
+          </select>
+        </div>
+        <div id="passwordBlock">
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" type="password" placeholder="Introduz a password" />
+        </div>
+        <div class="login-note">O perfil <strong>Consulta</strong> entra sem password. O perfil <strong>Técnico</strong> exige autenticação.</div>
+        <div class="login-error" id="loginError"></div>
+        <div class="login-actions">
+          <button class="btn" id="loginBtn" type="button">Entrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell hidden" id="appShell">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="sidebar-logo">OB</div>
+        <div>
+          <div class="sidebar-title">Dashboard Obras</div>
+          <div class="sidebar-subtitle">Estilo Power BI</div>
+        </div>
+        <button class="sidebar-toggle" id="sidebarToggleBtn" type="button" aria-label="Recolher menu">⟨</button>
+      </div>
+      <div class="sidebar-nav">
+        <div class="nav-item active fade-in-up fade-delay-1">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="4" rx="2"/><rect x="14" y="10" width="7" height="11" rx="2"/><rect x="3" y="13" width="7" height="8" rx="2"/></svg>
+          <span class="nav-text">Visão geral</span>
+        </div>
+        <div class="nav-item fade-in-up fade-delay-2">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19h16"/><path d="M4 15l4-4 4 3 6-8"/><circle cx="8" cy="11" r="1.5"/><circle cx="12" cy="14" r="1.5"/><circle cx="18" cy="6" r="1.5"/></svg>
+          <span class="nav-text">Análise</span>
+        </div>
+        <div class="nav-item fade-in-up fade-delay-3">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h10"/><circle cx="18" cy="17" r="2"/></svg>
+          <span class="nav-text">Filtros</span>
+        </div>
+        <div class="nav-item fade-in-up fade-delay-4">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v6"/><path d="M12 15v6"/><path d="M3 12h6"/><path d="M15 12h6"/><circle cx="12" cy="12" r="3"/></svg>
+          <span class="nav-text">Definições</span>
+        </div>
+      </div>
+      <div class="sidebar-footer fade-in-up fade-delay-5">
+        <div class="sidebar-footer-title">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg>
+          <span>Acesso rápido</span>
+        </div>
+        <div class="sidebar-footer-text">Tema claro/escuro, navegação lateral e KPIs com variação visual.</div>
+      </div>
+    </aside>
+    <div class="content-wrap">
+    <div class="wrap">
+    <section class="hero">
+      <div class="topbar">
+        <div>
+          <h1>Dashboard Obras</h1>
+          <p>Dashboard com perfis de acesso, filtros e atualização automática.</p>
+        </div>
+        <div class="topbar-right">
+          <button class="btn linkish theme-toggle" id="themeToggleBtn" type="button">🌙 Tema</button>
+          <div class="role-badge" id="roleBadge">Perfil: —</div>
+          <button class="btn linkish" id="logoutBtn" type="button">Terminar sessão</button>
+        </div>
+      </div>
+
+      <div class="toolbar" id="techToolbar">
+        <input id="jsonPath" type="text" value="https://docs.google.com/spreadsheets/d/e/2PACX-1vQjNlEcinq1y2RWKJR5Y7RKL0KOewqP-tsVrFJMhY548UDEy1f5rZw4ujgBJaoCPQ/pub?output=csv" placeholder="Link spreadsheets / CSV / JSON" />
+        <input id="refreshSeconds" type="number" min="5" step="5" value="30" title="Segundos entre atualizações" />
+        <button class="btn" id="reloadBtn" type="button">Atualizar agora</button>
+        <button class="btn secondary" id="useSampleBtn" type="button">Exemplo</button>
+        <label class="btn secondary" for="jsonFile">Abrir ficheiro</label>
+      </div>
+
+      <div class="filters-row">
+        <div class="filter-box">
+          <label for="monthFilter">Filtro por mês</label>
+          <select id="monthFilter"><option value="">Todos os meses</option></select>
+        </div>
+        <div class="filter-box">
+          <label for="payerFilter">Filtro por pagador</label>
+          <select id="payerFilter"><option value="">Todos os pagadores</option></select>
+        </div>
+        <div class="filter-box">
+          <label for="categoryFilter">Filtro por categoria</label>
+          <select id="categoryFilter"><option value="">Todas as categorias</option></select>
+        </div>
+        <div class="filter-actions">
+          <button class="btn secondary" id="clearFiltersBtn" type="button">Limpar filtros</button>
+          <button class="btn" id="exportPdfBtn" type="button">Exportar PDF</button>
+        </div>
+      </div>
+
+      <input id="jsonFile" type="file" accept=".json,.csv" style="display:none" />
+      <div id="statusPill" class="pill status-warn">A aguardar autenticação…</div>
+      <div class="hero-note">O perfil Técnico vê o menu técnico. O perfil Consulta vê apenas filtros, exportação PDF e estado de atualização.</div>
+    </section>
+
+    <section class="stats">
+      <article class="stat" style="--accent: var(--blue)"><div class="label">Total gasto</div><div class="value" id="totalGasto">-</div><div class="stat-delta delta-flat" id="deltaTotal">—</div></article>
+      <article class="stat" style="--accent: var(--green)"><div class="label">Material Construção</div><div class="value" id="totalConstrucao">-</div><div class="stat-delta delta-flat" id="deltaConstrucao">—</div></article>
+      <article class="stat" style="--accent: var(--red)"><div class="label">Material elétrico</div><div class="value" id="totalEletrico">-</div><div class="stat-delta delta-flat" id="deltaEletrico">—</div></article>
+      <article class="stat" style="--accent: var(--slate)"><div class="label">Mão-de-obra</div><div class="value" id="totalMaoDeObra">-</div><div class="stat-delta delta-flat" id="deltaMaoDeObra">—</div></article>
+    </section>
+
+    <section class="substats">
+      <article class="substat"><div class="k">Registos visíveis</div><div class="v" id="visibleCount">0</div></article>
+      <article class="substat"><div class="k">Pagadores visíveis</div><div class="v" id="visiblePayers">0</div></article>
+      <article class="substat"><div class="k">Categorias visíveis</div><div class="v" id="visibleCategories">0</div></article>
+      <article class="substat"><div class="k">Última data</div><div class="v" id="lastVisibleDate">-</div></article>
+    </section>
+
+    <section class="layout">
+      <aside class="panel">
+        <div class="mini-block">
+          <div class="section-title">Gastos por categoria</div>
+          <table>
+            <thead><tr><th>Categoria</th><th>Total (€)</th><th>%</th></tr></thead>
+            <tbody id="categoriaTableBody"></tbody>
+          </table>
+        </div>
+        <div class="mini-block">
+          <div class="section-title">Gastos por pagador</div>
+          <table>
+            <thead><tr><th>Quem pagou</th><th>Total (€)</th></tr></thead>
+            <tbody id="pagadorTableBody"></tbody>
+          </table>
+        </div>
+        <div class="mini-block">
+          <div class="section-title">Comparação mensal</div>
+          <table>
+            <thead><tr><th>Mês</th><th>Total (€)</th></tr></thead>
+            <tbody id="mensalTableBody"></tbody>
+          </table>
+        </div>
+      </aside>
+
+      <main>
+        <section class="charts">
+          <article class="chart-card"><h3>Gastos por categoria</h3><canvas id="categoriaChart"></canvas></article>
+          <article class="chart-card"><h3>Comparação mensal</h3><div class="chart-scroll"><canvas id="mensalChart"></canvas></div></article>
+          <article class="chart-card full"><h3>Gastos por pagador</h3><canvas id="pagadorChart"></canvas></article>
+        </section>
+        <section class="grid-bottom">
+          <article class="detail-card">
+            <h3>Últimos movimentos</h3>
+            <table>
+              <thead><tr><th>Data</th><th>Pagador</th><th>Categoria</th><th>Valor (€)</th></tr></thead>
+              <tbody id="ultimosMovimentosBody"></tbody>
+            </table>
+          </article>
+        </section>
+      </main>
+    </section>
+  </div>
+  </div>
+
+  <script>
+    const CATEGORY_ORDER = ['Material Construção', 'Material elétrico', 'Mão-de-obra'];
+    const GOOGLE_SHEET_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQjNlEcinq1y2RWKJR5Y7RKL0KOewqP-tsVrFJMhY548UDEy1f5rZw4ujgBJaoCPQ/pub?output=csv';
+    const USERS = {
+      tecnico: { password: '93Almas@93', label: 'Técnico', requiresPassword: true },
+      consulta: { password: '', label: 'Consulta', requiresPassword: false }
+    };
+
+    const SAMPLE_DATA = {
+      rows: [
+        { data: '2026-03-26', quemPagou: 'Ana', categoria: 'Material Construção', material: '4 sacos de massa', valor: 62.24 },
+        { data: '2026-03-27', quemPagou: 'Flavio', categoria: 'Material Construção', material: '4 sacos de massa', valor: 62.24 },
+        { data: '2026-03-28', quemPagou: 'Flavio', categoria: 'Material Construção', material: '4 sacos de massa', valor: 62.24 },
+        { data: '2026-03-29', quemPagou: 'Flavio', categoria: 'Material Construção', material: 'Perfil canto', valor: 69.80 },
+        { data: '2026-03-30', quemPagou: 'Ana', categoria: 'Material Construção', material: 'Esferovite', valor: 170.11 },
+        { data: '2026-03-31', quemPagou: 'Ana', categoria: 'Material Construção', material: 'Rede Viplas', valor: 39.42 },
+        { data: '2026-03-28', quemPagou: 'Flavio', categoria: 'Mão-de-obra', material: 'Mão-de-obra', valor: 120.00 },
+        { data: '2026-04-01', quemPagou: 'Flavio', categoria: 'Mão-de-obra', material: 'Mão-de-obra', valor: 60.00 }
+      ]
+    };
+
+    const state = {
+      rows: [],
+      filteredRows: [],
+      charts: {},
+      timerId: null,
+      role: null,
+      lastSource: null,
+      filters: { month: '', payer: '', category: '' }
+    };
+
+    const jsonPathInput = document.getElementById('jsonPath');
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const sidebarToggleBtn = document.getElementById('sidebarToggleBtn');
+    const shellEl = document.getElementById('appShell');
+    const refreshSecondsInput = document.getElementById('refreshSeconds');
+    const statusPill = document.getElementById('statusPill');
+    const jsonFileInput = document.getElementById('jsonFile');
+    const monthFilter = document.getElementById('monthFilter');
+    const payerFilter = document.getElementById('payerFilter');
+    const categoryFilter = document.getElementById('categoryFilter');
+    const clearFiltersBtn = document.getElementById('clearFiltersBtn');
+    const exportPdfBtn = document.getElementById('exportPdfBtn');
+    const useSampleBtn = document.getElementById('useSampleBtn');
+    const roleBadge = document.getElementById('roleBadge');
+    const techToolbar = document.getElementById('techToolbar');
+    const loginOverlay = document.getElementById('loginOverlay');
+    const appShell = document.getElementById('appShell');
+    const loginProfile = document.getElementById('loginProfile');
+    const loginPassword = document.getElementById('loginPassword');
+    const loginBtn = document.getElementById('loginBtn');
+    const loginError = document.getElementById('loginError');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const passwordBlock = document.getElementById('passwordBlock');
+
+    const euro = (value) => new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(Number(value || 0));
+    const pct = (value, total) => `${total ? ((value / total) * 100).toFixed(1) : '0.0'}%`;
+    const monthLabel = (date) => new Intl.DateTimeFormat('pt-PT', { month: 'short', year: 'numeric' }).format(date).replace(' de ', '/').replace('.', '');
+    const fmtDate = (date) => new Intl.DateTimeFormat('pt-PT').format(date);
+
+    function setStatus(message, type = 'warn') {
+      statusPill.textContent = message;
+      statusPill.className = `pill status-${type}`;
+    }
+
+    function updateLoginUi() {
+      const profile = loginProfile.value;
+      const requiresPassword = USERS[profile].requiresPassword;
+      passwordBlock.classList.toggle('hidden', !requiresPassword);
+      loginPassword.value = '';
+      loginError.textContent = '';
+      loginError.classList.remove('show');
+    }
+
+    function applyRoleUi() {
+      if (!state.role) {
+        techToolbar.classList.add('hidden');
+        roleBadge.textContent = 'Perfil: —';
+        appShell.classList.add('hidden');
+        loginOverlay.classList.remove('hidden');
+        setStatus('A aguardar autenticação…', 'warn');
+        return;
+      }
+      appShell.classList.remove('hidden');
+      loginOverlay.classList.add('hidden');
+      roleBadge.textContent = `Perfil: ${USERS[state.role].label}`;
+      if (state.role === 'tecnico') {
+        techToolbar.classList.remove('hidden');
+      } else {
+        techToolbar.classList.add('hidden');
+      }
+    }
+
+    function login() {
+      const profile = loginProfile.value;
+      const password = loginPassword.value;
+      const user = USERS[profile];
+      if (user.requiresPassword && password !== user.password) {
+        loginError.textContent = 'Password errada para o perfil técnico.';
+        loginError.classList.add('show');
+        return;
+      }
+      state.role = profile;
+      loginError.textContent = '';
+      loginError.classList.remove('show');
+      loginPassword.value = '';
+      applyRoleUi();
+      refreshData().catch(() => loadSampleData());
+    }
+
+    function logout() {
+      state.role = null;
+      state.rows = [];
+      state.filteredRows = [];
+      Object.keys(state.charts).forEach((key) => {
+        if (state.charts[key]) state.charts[key].destroy();
+      });
+      state.charts = {};
+      document.getElementById('totalGasto').textContent = '-';
+      document.getElementById('totalConstrucao').textContent = '-';
+      document.getElementById('totalEletrico').textContent = '-';
+      document.getElementById('totalMaoDeObra').textContent = '-';
+      document.getElementById('visibleCount').textContent = '0';
+      document.getElementById('visiblePayers').textContent = '0';
+      document.getElementById('visibleCategories').textContent = '0';
+      document.getElementById('lastVisibleDate').textContent = '-';
+      ['categoriaTableBody','pagadorTableBody','mensalTableBody','ultimosMovimentosBody'].forEach((id) => {
+        document.getElementById(id).innerHTML = '';
+      });
+      updateLoginUi();
+      applyRoleUi();
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function toDate(value) {
+      if (value instanceof Date && !Number.isNaN(value.getTime())) return value;
+      if (typeof value !== 'string') return null;
+      const text = value.trim();
+      if (!text) return null;
+      const pt = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (pt) {
+        const parsed = new Date(Number(pt[3]), Number(pt[2]) - 1, Number(pt[1]));
+        if (!Number.isNaN(parsed.getTime())) return parsed;
+      }
+      const parsed = new Date(text);
+      if (!Number.isNaN(parsed.getTime())) return parsed;
+      return null;
+    }
+
+    function getMonthKey(date) {
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function parseCsvLine(line) {
+      const result = [];
+      let current = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i += 1) {
+        const char = line[i];
+        const next = line[i + 1];
+        if (char === '"') {
+          if (inQuotes && next === '"') {
+            current += '"';
+            i += 1;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (char === ',' && !inQuotes) {
+          result.push(current);
+          current = '';
+        } else {
+          current += char;
+        }
+      }
+      result.push(current);
+      return result;
+    }
+
+    function normalizeHeader(value) {
+      return String(value || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim()
+        .toLowerCase();
+    }
+
+    function parseNumber(value) {
+      const raw = String(value || '').trim();
+      if (!raw) return NaN;
+      const normalized = raw
+        .replace(/€/g, '')
+        .replace(/\s/g, '')
+        .replace(/\.(?=\d{3}(\D|$))/g, '')
+        .replace(/,(?=\d{2}(\D|$))/g, '.');
+      const parsed = Number(normalized);
+      return Number.isNaN(parsed) ? NaN : parsed;
+    }
+
+    function parseCSV(text) {
+      const clean = text.replace(/^\uFEFF/, '').replace(/\r/g, '');
+      const lines = clean.split('\n').filter((line) => line.trim() !== '');
+      if (!lines.length) throw new Error('O CSV está vazio.');
+      const headerIndex = lines.findIndex((line) => {
+        const headers = parseCsvLine(line).map(normalizeHeader);
+        return headers.includes('data') && headers.includes('quem pagou') && headers.includes('categoria') && headers.includes('material');
+      });
+      if (headerIndex < 0) throw new Error('Não encontrei os cabeçalhos esperados no CSV.');
+      const headers = parseCsvLine(lines[headerIndex]).map(normalizeHeader);
+      const idxData = headers.indexOf('data');
+      const idxPagador = headers.indexOf('quem pagou');
+      const idxCategoria = headers.indexOf('categoria');
+      const idxMaterial = headers.indexOf('material');
+      const idxValor = headers.indexOf('valor (€)') >= 0 ? headers.indexOf('valor (€)') : headers.indexOf('valor');
+      if ([idxData, idxPagador, idxCategoria, idxMaterial, idxValor].some((idx) => idx < 0)) {
+        throw new Error('Faltam colunas obrigatórias no CSV.');
+      }
+      const rows = [];
+      for (let i = headerIndex + 1; i < lines.length; i += 1) {
+        const cols = parseCsvLine(lines[i]);
+        const material = String(cols[idxMaterial] || '').trim();
+        if (material.toUpperCase() === 'TOTAL GASTO') continue;
+        const data = toDate(cols[idxData]);
+        const valor = parseNumber(cols[idxValor]);
+        if (!data || Number.isNaN(valor)) continue;
+        rows.push({
+          data,
+          quemPagou: String(cols[idxPagador] || 'N/A').trim() || 'N/A',
+          categoria: String(cols[idxCategoria] || 'N/A').trim() || 'N/A',
+          material,
+          valor
+        });
+      }
+      if (!rows.length) throw new Error('O CSV foi lido, mas não tem linhas válidas.');
+      return rows;
+    }
+
+    function normalizeRows(inputRows) {
+      if (!Array.isArray(inputRows)) throw new Error('Os dados têm de incluir uma lista de linhas.');
+      const rows = inputRows.map((row) => {
+        const data = toDate(row.data ?? row.Data);
+        const valor = Number(row.valor ?? row['Valor (€)'] ?? row.Valor);
+        if (!data || Number.isNaN(valor)) return null;
+        return {
+          data,
+          quemPagou: String(row.quemPagou ?? row['Quem pagou'] ?? 'N/A').trim() || 'N/A',
+          categoria: String(row.categoria ?? row.Categoria ?? 'N/A').trim() || 'N/A',
+          material: String(row.material ?? row.Material ?? '').trim(),
+          valor,
+          observacoes: String(row.observacoes ?? row.Observações ?? row.Observacoes ?? '').trim()
+        };
+      }).filter(Boolean);
+      if (!rows.length) throw new Error('Os dados foram lidos, mas não têm linhas válidas.');
+      return rows;
+    }
+
+    function detectSourceType(path) {
+      const value = String(path || '').toLowerCase();
+      if (value.includes('output=csv') || value.endsWith('.csv')) return 'csv';
+      return 'json';
+    }
+
+    function populateFilters(rows) {
+      const currentMonth = state.filters.month;
+      const currentPayer = state.filters.payer;
+      const currentCategory = state.filters.category;
+      const months = [...new Map(rows.map((row) => [getMonthKey(row.data), monthLabel(row.data)])).entries()].sort((a, b) => a[0].localeCompare(b[0]));
+      const payers = [...new Set(rows.map((row) => row.quemPagou || 'N/A'))].sort((a, b) => a.localeCompare(b, 'pt'));
+      const categories = [...new Set(rows.map((row) => row.categoria || 'N/A'))].sort((a, b) => a.localeCompare(b, 'pt'));
+      monthFilter.innerHTML = '<option value="">Todos os meses</option>' + months.map((pair) => `<option value="${escapeHtml(pair[0])}">${escapeHtml(pair[1])}</option>`).join('');
+      payerFilter.innerHTML = '<option value="">Todos os pagadores</option>' + payers.map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+      categoryFilter.innerHTML = '<option value="">Todas as categorias</option>' + categories.map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+      monthFilter.value = months.some((pair) => pair[0] === currentMonth) ? currentMonth : '';
+      payerFilter.value = payers.includes(currentPayer) ? currentPayer : '';
+      categoryFilter.value = categories.includes(currentCategory) ? currentCategory : '';
+      state.filters.month = monthFilter.value;
+      state.filters.payer = payerFilter.value;
+      state.filters.category = categoryFilter.value;
+    }
+
+    function getFilteredRows() {
+      return state.rows.filter((row) => {
+        const matchMonth = !state.filters.month || getMonthKey(row.data) === state.filters.month;
+        const matchPayer = !state.filters.payer || row.quemPagou === state.filters.payer;
+        const matchCategory = !state.filters.category || row.categoria === state.filters.category;
+        return matchMonth && matchPayer && matchCategory;
+      });
+    }
+
+    function aggregate(rows) {
+      const total = rows.reduce((sum, row) => sum + row.valor, 0);
+      const byCategory = new Map();
+      const byPayer = new Map();
+      const byMonth = new Map();
+      CATEGORY_ORDER.forEach((category) => byCategory.set(category, 0));
+      rows.forEach((row) => {
+        byCategory.set(row.categoria, (byCategory.get(row.categoria) || 0) + row.valor);
+        byPayer.set(row.quemPagou || 'N/A', (byPayer.get(row.quemPagou || 'N/A') || 0) + row.valor);
+        const key = getMonthKey(row.data);
+        const label = monthLabel(row.data);
+        const prev = byMonth.get(key) || { label, total: 0, sortKey: key };
+        prev.total += row.valor;
+        byMonth.set(key, prev);
+      });
+      const categoryRows = Array.from(byCategory.entries()).map((entry) => ({ name: entry[0], value: entry[1] })).sort((a, b) => {
+        const ai = CATEGORY_ORDER.indexOf(a.name);
+        const bi = CATEGORY_ORDER.indexOf(b.name);
+        return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
+      });
+      const payerRows = Array.from(byPayer.entries()).map((entry) => ({ name: entry[0], value: entry[1] })).sort((a, b) => b.value - a.value);
+      const monthRows = Array.from(byMonth.values()).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+      const latestRows = [...rows].sort((a, b) => b.data - a.data).slice(0, 8);
+      return { total, categoryRows, payerRows, monthRows, latestRows };
+    }
+
+    function renderTableBody(id, html, colspan) {
+      document.getElementById(id).innerHTML = html || `<tr><td colspan="${colspan}" class="empty">Sem dados.</td></tr>`;
+    }
+
+    function setDelta(elId, current, previous, label) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      if (!previous) {
+        el.textContent = '—';
+        el.className = 'stat-delta delta-flat';
+        return;
+      }
+      const diff = ((current - previous) / previous) * 100;
+      const arrow = diff > 0 ? '▲' : diff < 0 ? '▼' : '•';
+      el.textContent = `${arrow} ${Math.abs(diff).toFixed(1)}% ${label}`;
+      el.className = `stat-delta ${diff > 0 ? 'delta-up' : diff < 0 ? 'delta-down' : 'delta-flat'}`;
+    }
+
+    function renderStats(summary) {
+      const getCategory = (name) => summary.categoryRows.find((item) => item.name === name)?.value || 0;
+      const totalConstrucao = getCategory('Material Construção');
+      const totalEletrico = getCategory('Material elétrico');
+      const totalMao = getCategory('Mão-de-obra');
+      document.getElementById('totalGasto').textContent = euro(summary.total);
+      document.getElementById('totalConstrucao').textContent = euro(totalConstrucao);
+      document.getElementById('totalEletrico').textContent = euro(totalEletrico);
+      document.getElementById('totalMaoDeObra').textContent = euro(totalMao);
+      document.getElementById('visibleCount').textContent = String(state.filteredRows.length || 0);
+      document.getElementById('visiblePayers').textContent = String(new Set(state.filteredRows.map((row) => row.quemPagou)).size || 0);
+      document.getElementById('visibleCategories').textContent = String(new Set(state.filteredRows.map((row) => row.categoria)).size || 0);
+      document.getElementById('lastVisibleDate').textContent = state.filteredRows.length ? fmtDate([...state.filteredRows].sort((a, b) => b.data - a.data)[0].data) : '-';
+
+      const last = summary.monthRows[summary.monthRows.length - 1]?.total || 0;
+      const prev = summary.monthRows[summary.monthRows.length - 2]?.total || 0;
+      setDelta('deltaTotal', last, prev, 'vs mês ant.');
+      setDelta('deltaConstrucao', totalConstrucao, summary.total || 0, 'do total');
+      setDelta('deltaEletrico', totalEletrico, summary.total || 0, 'do total');
+      setDelta('deltaMaoDeObra', totalMao, summary.total || 0, 'do total');
+    }
+
+    function renderTables(summary) {
+      renderTableBody('categoriaTableBody', summary.categoryRows.map((item) => `<tr><td>${escapeHtml(item.name)}</td><td>${euro(item.value)}</td><td>${pct(item.value, summary.total)}</td></tr>`).join(''), 3);
+      renderTableBody('pagadorTableBody', summary.payerRows.map((item) => `<tr><td>${escapeHtml(item.name)}</td><td>${euro(item.value)}</td></tr>`).join(''), 2);
+      renderTableBody('mensalTableBody', summary.monthRows.map((item) => `<tr><td>${escapeHtml(item.label)}</td><td>${euro(item.total)}</td></tr>`).join(''), 2);
+      renderTableBody('ultimosMovimentosBody', summary.latestRows.map((item) => `<tr><td>${fmtDate(item.data)}</td><td>${escapeHtml(item.quemPagou)}</td><td>${escapeHtml(item.categoria)}</td><td>${euro(item.valor)}</td></tr>`).join(''), 4);
+    }
+
+    function tooltipLabel(context) {
+      const value = Number(context.raw || 0);
+      const total = context.dataset.data.reduce((sum, item) => sum + Number(item || 0), 0);
+      return `${context.label}: ${euro(value)} (${pct(value, total)})`;
+    }
+
+    function hexToRgb(hex) {
+      const clean = hex.replace('#', '');
+      const bigint = parseInt(clean, 16);
+      return { r: (bigint >> 16) & 255, g: (bigint >> 8) & 255, b: bigint & 255 };
+    }
+
+    function createGradient(ctx, area, hex, alphaTop = 0.95, alphaBottom = 0.45) {
+      if (!area) return hex;
+      const rgb = hexToRgb(hex);
+      const gradient = ctx.createLinearGradient(0, area.top, 0, area.bottom);
+      gradient.addColorStop(0, `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alphaTop})`);
+      gradient.addColorStop(1, `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alphaBottom})`);
+      return gradient;
+    }
+
+    const softShadowPlugin = {
+      id: 'softShadowPlugin',
+      beforeDatasetsDraw(chart, _args, pluginOptions) {
+        const ctx = chart.ctx;
+        const opts = pluginOptions || {};
+        ctx.save();
+        ctx.shadowColor = opts.color || 'rgba(15, 23, 42, 0.12)';
+        ctx.shadowBlur = opts.blur ?? 14;
+        ctx.shadowOffsetX = opts.offsetX ?? 0;
+        ctx.shadowOffsetY = opts.offsetY ?? 6;
+      },
+      afterDatasetsDraw(chart) { chart.ctx.restore(); }
+    };
+    Chart.register(softShadowPlugin);
+
+    function createOrUpdateChart(key, canvasId, config) {
+      const canvas = document.getElementById(canvasId);
+      if (key === 'mensal') {
+        const count = config && config.data && config.data.labels ? config.data.labels.length : 0;
+        canvas.style.minWidth = `${Math.max(canvas.parentElement.clientWidth, count * 110)}px`;
+      } else {
+        canvas.style.minWidth = '100%';
+      }
+      if (state.charts[key]) state.charts[key].destroy();
+      state.charts[key] = new Chart(canvas, config);
+    }
+
+    function renderCharts(summary) {
+      createOrUpdateChart('categoria', 'categoriaChart', {
+        type: 'doughnut',
+        data: {
+          labels: summary.categoryRows.map((item) => item.name),
+          datasets: [{
+            data: summary.categoryRows.map((item) => item.value),
+            backgroundColor: ['#3b82f6', '#94a3b8', '#8b5cf6', '#14b8a6', '#22c55e'],
+            hoverOffset: 6,
+            borderColor: '#ffffff',
+            borderWidth: 4,
+            spacing: 2,
+            radius: '92%'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '58%',
+          plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: tooltipLabel } }, softShadowPlugin: { blur: 10, offsetY: 4 } }
+        }
+      });
+
+      const monthlyColors = ['#118dff', '#6b4ce6', '#00b7c3', '#ff8c42', '#43aa5c', '#e85d75'];
+      createOrUpdateChart('mensal', 'mensalChart', {
+        type: 'bar',
+        data: {
+          labels: summary.monthRows.map((item) => item.label),
+          datasets: [{
+            label: 'Total mensal',
+            data: summary.monthRows.map((item) => item.total),
+            backgroundColor: (context) => createGradient(context.chart.ctx, context.chart.chartArea, monthlyColors[context.dataIndex % monthlyColors.length], 0.95, 0.65),
+            borderRadius: 12,
+            borderSkipped: false,
+            maxBarThickness: 42,
+            categoryPercentage: 0.72,
+            barPercentage: 0.86
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: (context) => ` ${euro(context.raw)}` } }, softShadowPlugin: { blur: 8, offsetY: 4 } },
+          scales: {
+            x: { offset: true, grid: { display: false }, ticks: { color: '#475569', autoSkip: false, maxRotation: 0, minRotation: 0 } },
+            y: { beginAtZero: true, grid: { color: '#e8eef5' }, ticks: { color: '#475569', callback: (value) => euro(value) } }
+          }
+        }
+      });
+
+      createOrUpdateChart('pagador', 'pagadorChart', {
+        type: 'bar',
+        data: {
+          labels: summary.payerRows.map((item) => item.name),
+          datasets: [{
+            label: 'Total por pagador',
+            data: summary.payerRows.map((item) => item.value),
+            backgroundColor: (context) => createGradient(context.chart.ctx, context.chart.chartArea, ['#118dff', '#ff8c42', '#6b4ce6', '#43aa5c', '#e85d75', '#f2c94c'][context.dataIndex % 6], 0.95, 0.7),
+            borderRadius: 14,
+            borderSkipped: false,
+            maxBarThickness: 56,
+            categoryPercentage: 0.7,
+            barPercentage: 0.82
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: (context) => ` ${euro(context.raw)}` } }, softShadowPlugin: { blur: 8, offsetY: 4 } },
+          scales: {
+            x: { beginAtZero: true, grid: { color: '#e8eef5' }, ticks: { color: '#475569', callback: (value) => euro(value) } },
+            y: { grid: { display: false }, ticks: { color: '#334155' } }
+          }
+        }
+      });
+    }
+
+    function applyFilters() {
+      state.filteredRows = getFilteredRows();
+      const summary = aggregate(state.filteredRows);
+      renderStats(summary);
+      renderTables(summary);
+      renderCharts(summary);
+    }
+
+    function renderDashboard(rows, sourceLabel) {
+      state.rows = rows;
+      state.lastSource = sourceLabel;
+      populateFilters(rows);
+      applyFilters();
+    }
+
+    async function loadJsonFromUrl(url) {
+      const response = await fetch(`${url}${url.includes('?') ? '&' : '?'}ts=${Date.now()}`, { cache: 'no-store' });
+      if (!response.ok) throw new Error(`Não foi possível abrir a origem de dados: ${url}`);
+      return response.json();
+    }
+
+    async function loadTextFromUrl(url) {
+      const response = await fetch(`${url}${url.includes('?') ? '&' : '?'}ts=${Date.now()}`, { cache: 'no-store' });
+      if (!response.ok) throw new Error(`Não foi possível abrir a origem de dados: ${url}`);
+      return response.text();
+    }
+
+    async function refreshFromPath() {
+      const path = jsonPathInput.value.trim();
+      if (!path) {
+        setStatus('Indique a origem dos dados.', 'warn');
+        return false;
+      }
+      setStatus('A atualizar dados…', 'warn');
+      const sourceType = detectSourceType(path);
+      let rows;
+      if (sourceType === 'csv') {
+        const text = await loadTextFromUrl(path);
+        rows = parseCSV(text);
+      } else {
+        const payload = await loadJsonFromUrl(path);
+        rows = normalizeRows(payload.rows || payload.data || payload);
+      }
+      renderDashboard(rows, sourceType === 'csv' ? `CSV ${path}` : `JSON ${path}`);
+      setStatus(`Atualizado com sucesso · ${new Date().toLocaleTimeString('pt-PT')}`, 'ok');
+      return true;
+    }
+
+    async function refreshFromFile(file) {
+      if (!file) return false;
+      setStatus(`A ler ${file.name}…`, 'warn');
+      if (file.name.toLowerCase().endsWith('.csv')) {
+        const text = await file.text();
+        renderDashboard(parseCSV(text), `ficheiro local ${file.name}`);
+        setStatus(`CSV local carregado · ${new Date().toLocaleTimeString('pt-PT')}`, 'ok');
+        return true;
+      }
+      const text = await file.text();
+      const payload = JSON.parse(text);
+      renderDashboard(normalizeRows(payload.rows || payload.data || payload), `ficheiro local ${file.name}`);
+      setStatus(`JSON local carregado · ${new Date().toLocaleTimeString('pt-PT')}`, 'ok');
+      return true;
+    }
+
+    async function refreshData() {
+      try {
+        if (!state.role) return false;
+        return await refreshFromPath();
+      } catch (error) {
+        console.error('Falha ao carregar dados:', error);
+        setStatus('Não foi possível carregar os dados automaticamente.', 'error');
+        if (!state.rows.length) loadSampleData();
+        return false;
+      }
+    }
+
+    function restartAutoRefresh() {
+      if (state.timerId) clearInterval(state.timerId);
+      const seconds = Math.max(5, Number(refreshSecondsInput.value || 30));
+      state.timerId = setInterval(refreshData, seconds * 1000);
+    }
+
+    async function exportToPdf() {
+      const previousText = exportPdfBtn.textContent;
+      exportPdfBtn.textContent = 'A exportar…';
+      exportPdfBtn.disabled = true;
+      try {
+        const canvas = await html2canvas(document.querySelector('#appShell'), { scale: 2, useCORS: true, backgroundColor: '#f5f6fa' });
+        const imgData = canvas.toDataURL('image/png');
+        const jsPDFCtor = window.jspdf.jsPDF;
+        const pdf = new jsPDFCtor('p', 'mm', 'a4');
+        const pageWidth = pdf.internal.pageSize.getWidth();
+        const pageHeight = pdf.internal.pageSize.getHeight();
+        const imgWidth = pageWidth;
+        const imgHeight = (canvas.height * imgWidth) / canvas.width;
+        let heightLeft = imgHeight;
+        let position = 0;
+        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+        heightLeft -= pageHeight;
+        while (heightLeft > 0) {
+          position = heightLeft - imgHeight;
+          pdf.addPage();
+          pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+          heightLeft -= pageHeight;
+        }
+        pdf.save('dashboard-obras.pdf');
+      } finally {
+        exportPdfBtn.textContent = previousText;
+        exportPdfBtn.disabled = false;
+      }
+    }
+
+    function loadSampleData() {
+      renderDashboard(normalizeRows(SAMPLE_DATA.rows), 'exemplo embutido');
+      setStatus('Exemplo carregado.', 'ok');
+    }
+
+    loginBtn.addEventListener('click', login);
+    loginProfile.addEventListener('change', updateLoginUi);
+    loginPassword.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') login();
+    });
+    logoutBtn.addEventListener('click', logout);
+    document.getElementById('reloadBtn').addEventListener('click', refreshData);
+    useSampleBtn.addEventListener('click', loadSampleData);
+    monthFilter.addEventListener('change', () => { state.filters.month = monthFilter.value; applyFilters(); });
+    payerFilter.addEventListener('change', () => { state.filters.payer = payerFilter.value; applyFilters(); });
+    categoryFilter.addEventListener('change', () => { state.filters.category = categoryFilter.value; applyFilters(); });
+    clearFiltersBtn.addEventListener('click', () => {
+      monthFilter.value = '';
+      payerFilter.value = '';
+      categoryFilter.value = '';
+      state.filters.month = '';
+      state.filters.payer = '';
+      state.filters.category = '';
+      applyFilters();
+    });
+    exportPdfBtn.addEventListener('click', exportToPdf);
+    refreshSecondsInput.addEventListener('change', restartAutoRefresh);
+    jsonPathInput.addEventListener('change', refreshData);
+    jsonFileInput.addEventListener('change', async (event) => {
+      const file = event.target.files ? event.target.files[0] : null;
+      if (file) await refreshFromFile(file);
+    });
+
+    function applyTheme(theme) {
+      document.body.classList.toggle('theme-dark', theme === 'dark');
+      themeToggleBtn.textContent = theme === 'dark' ? '☀️ Tema' : '🌙 Tema';
+      localStorage.setItem('dashboard_theme', theme);
+      if (state.filteredRows.length) applyFilters();
+    }
+
+    function applySidebarState(collapsed) {
+      shellEl.classList.toggle('sidebar-collapsed', collapsed);
+      sidebarToggleBtn.textContent = collapsed ? '⟩' : '⟨';
+      sidebarToggleBtn.setAttribute('aria-label', collapsed ? 'Expandir menu' : 'Recolher menu');
+      localStorage.setItem('dashboard_sidebar_collapsed', collapsed ? '1' : '0');
+    }
+
+    themeToggleBtn.addEventListener('click', () => {
+      const isDark = document.body.classList.contains('theme-dark');
+      applyTheme(isDark ? 'light' : 'dark');
+    });
+
+    sidebarToggleBtn.addEventListener('click', () => {
+      applySidebarState(!shellEl.classList.contains('sidebar-collapsed'));
+    });
+
+    const savedTheme = localStorage.getItem('dashboard_theme') || 'light';
+    const savedSidebar = localStorage.getItem('dashboard_sidebar_collapsed') === '1';
+    applyTheme(savedTheme);
+    applySidebarState(savedSidebar);
+    updateLoginUi();
+    applyRoleUi();
+    restartAutoRefresh();
+  </script>
+</body>
+</html>
